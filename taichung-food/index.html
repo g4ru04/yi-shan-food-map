@@ -108,7 +108,7 @@ function render() {
   const markers = new Map();
   for (const p of sorted) {
     const m = L.circleMarker([p.lat, p.lng], { radius: 5, color: color(p), weight: 1, fillOpacity: .75 })
-      .bindPopup(`<b><a href="${gmap(p)}" target="_blank">${p.name}</a></b><br>${p.category || '-'} · ⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m(${p.walk_min}分)${p.price ? ' · ' + p.price : ''}<br>${tags(p)} · ${(p.meals || []).map(x => ZH[x]).join('/')}<br><span style="color:#666;font-size:12px">${hoursText(p)}</span>`);
+      .bindPopup(`<b><a href="${gmap(p)}" target="_blank">[${p.category || '-'}]${p.name}</a></b><br>⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m(${p.walk_min}分)${p.price ? ' · ' + p.price : ''}<br>${tags(p)} · ${(p.meals || []).map(x => ZH[x]).join('/')}<br><span style="color:#666;font-size:12px">${hoursText(p)}</span>`);
     layer.addLayer(m);
     markers.set(p, m);
   }
@@ -116,7 +116,7 @@ function render() {
   for (const p of sorted.slice(0, 500)) {
     const d = document.createElement('div');
     d.className = 'row';
-    d.innerHTML = `<div class="n">${p.name}</div><div class="s">${p.category || '-'} · ⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m</div><div class="s">${tags(p)}</div>`;
+    d.innerHTML = `<div class="n">[${p.category || '-'}]${p.name}</div><div class="s">⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m</div><div class="s">${tags(p)}</div>`;
     d.onclick = () => { map.setView([p.lat, p.lng], 17); markers.get(p).openPopup(); };
     frag.appendChild(d);
   }
