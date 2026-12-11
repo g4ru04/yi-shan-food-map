@@ -16,7 +16,8 @@
   .meta { color: #666; font-size: 12px; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; align-items: center; }
   .filters label { white-space: nowrap; }
-  .filters select, .filters input { font-size: 14px; }
+  .filters select, .filters input, .filters button { font-size: 14px; }
+  .filters + .filters { margin-top: 4px; }
   .filters input[type=search] { width: 160px; }
   .count { font-weight: 600; margin-left: auto; white-space: nowrap; }
   .count b { color: #1a4fa0; }
@@ -42,18 +43,20 @@
   <div class="meta" id="meta">讀取中…</div>
   <div class="filters">
     <label>距離 ≤ <select id="f-dist"><option value="">全部</option><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>2500</option></select> m</label>
-    <label>類型 <select id="f-cat"><option value="">全部</option></select></label>
+    <label>類型 <select id="f-cat"><option value="">全部</option></select> <button type="button" id="f-cat-rand" title="隨機挑一個類型">🎲 隨機</button></label>
+    <label>星數 ≥ <select id="f-rating"><option value="">全部</option><option>4.0</option><option>4.3</option><option>4.5</option></select></label>
+    <label>評論 ≥ <select id="f-reviews"><option value="">全部</option><option>30</option><option>100</option><option>500</option></select></label>
+    <input type="search" id="f-q" placeholder="店名 / 類型">
+    <span class="count">顯示 <b id="n-show">0</b> / 共 <b id="n-all">0</b> 家</span>
+  </div>
+  <div class="filters">
     <label>熱食 <select id="f-temp"><option value="">全部</option><option value="hot">熱</option><option value="cold">冷</option><option value="both">冷熱皆有</option></select></label>
     <label>青菜 <select id="f-veg"><option value="">全部</option><option value="yes">有</option><option value="some">少</option><option value="no">無</option></select></label>
     <label>湯 <select id="f-soup"><option value="">全部</option><option value="yes">有</option><option value="no">無</option></select></label>
     <label>吃飽 <select id="f-full"><option value="">全部</option><option value="full">飽</option><option value="medium">普通</option><option value="light">點心</option></select></label>
     <label>餐別 <select id="f-meal"><option value="">全部</option><option value="breakfast">早餐</option><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="snack">點心</option><option value="late">宵夜</option></select></label>
-    <label>星數 ≥ <select id="f-rating"><option value="">全部</option><option>4.0</option><option>4.3</option><option>4.5</option></select></label>
-    <label>評論 ≥ <select id="f-reviews"><option value="">全部</option><option>30</option><option>100</option><option>500</option></select></label>
     <label><input type="checkbox" id="f-insta"> 網美店</label>
     <label><input type="checkbox" id="f-open"> 現在營業中</label>
-    <input type="search" id="f-q" placeholder="店名 / 類型">
-    <span class="count">顯示 <b id="n-show">0</b> / 共 <b id="n-all">0</b> 家</span>
   </div>
 </header>
 <main>
@@ -135,6 +138,7 @@ fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   const withHours = d.filter(p => p.hours).length, classified = d.filter(p => p.source === 'rule' || p.source === 'llm').length;
   document.getElementById('meta').textContent = `中心 (24.1481, 120.6867)，半徑 3km。共 ${d.length} 家；有營業時間 ${withHours}、已分類 ${classified}（其餘為泛用規則推估）。紅=熱食 藍=冷食 紫=冷熱皆有 灰=未知。`;
   document.querySelectorAll('.filters select, .filters input').forEach(el => el.addEventListener('input', render));
+  document.getElementById('f-cat-rand').onclick = () => { sel.selectedIndex = 1 + Math.floor(Math.random() * (sel.options.length - 1)); render(); };
   render();
 }).catch(e => { document.getElementById('meta').textContent = '讀取 data.json 失敗：' + e.message; });
 </script>
