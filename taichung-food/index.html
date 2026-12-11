@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>台中火車站 3km 吃東西地圖</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; font: 14px/1.45 -apple-system, "PingFang TC", sans-serif; color: #222; background: #f6f6f4; }
+  header { padding: 8px 14px; background: #fff; border-bottom: 1px solid #ddd; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .meta { color: #666; font-size: 12px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; align-items: center; }
+  .filters label { white-space: nowrap; }
+  .filters select, .filters input { font-size: 14px; }
+  .filters input[type=search] { width: 160px; }
+  .count { font-weight: 600; margin-left: auto; white-space: nowrap; }
+  .count b { color: #1a4fa0; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 360px; }
+  #map { height: 100%; }
+  #list { overflow: auto; border-left: 1px solid #ddd; background: #fff; }
+  #list .row { padding: 6px 10px; border-bottom: 1px solid #eee; cursor: pointer; }
+  #list .row:hover { background: #fff8e1; }
+  #list .n { font-weight: 600; color: #1a4fa0; }
+  #list .s { color: #666; font-size: 12px; }
+  .tag { display: inline-block; padding: 0 5px; border-radius: 3px; font-size: 11px; margin-right: 3px; border: 1px solid #ccc; color: #555; }
+  .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
+  @media (max-width: 768px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 1fr 40vh; }
+    #list { border-left: 0; border-top: 1px solid #ddd; }
+    .filters input[type=search] { width: 120px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>台中火車站 3km 吃東西地圖</h1>
+  <div class="meta" id="meta">讀取中…</div>
+  <div class="filters">
+    <label>距離 ≤ <select id="f-dist"><option value="">全部</option><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>2500</option></select> m</label>
+    <label>類型 <select id="f-cat"><option value="">全部</option></select></label>
+    <label>熱食 <select id="f-temp"><option value="">全部</option><option value="hot">熱</option><option value="cold">冷</option><option value="both">冷熱皆有</option></select></label>
+    <label>青菜 <select id="f-veg"><option value="">全部</option><option value="yes">有</option><option value="some">少</option><option value="no">無</option></select></label>
+    <label>湯 <select id="f-soup"><option value="">全部</option><option value="yes">有</option><option value="no">無</option></select></label>
+    <label>吃飽 <select id="f-full"><option value="">全部</option><option value="full">飽</option><option value="medium">普通</option><option value="light">點心</option></select></label>
+    <label>餐別 <select id="f-meal"><option value="">全部</option><option value="breakfast">早餐</option><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="snack">點心</option><option value="late">宵夜</option></select></label>
+    <label>星數 ≥ <select id="f-rating"><option value="">全部</option><option>4.0</option><option>4.3</option><option>4.5</option></select></label>
+    <label>評論 ≥ <select id="f-reviews"><option value="">全部</option><option>30</option><option>100</option><option>500</option></select></label>
+    <label><input type="checkbox" id="f-insta"> 網美店</label>
+    <label><input type="checkbox" id="f-open"> 現在營業中</label>
+    <input type="search" id="f-q" placeholder="店名 / 類型">
+    <span class="count">顯示 <b id="n-show">0</b> / 共 <b id="n-all">0</b> 家</span>
+  </div>
+</header>
+<main>
+  <div id="map"></div>
+  <div id="list"></div>
+</main>
+<script>
+const CENTER = [24.1481, 120.6867];
+const ZH = { hot: '熱', cold: '冷', both: '冷熱', full: '飽', medium: '普通', light: '點心', yes: '有', some: '少', no: '無', unknown: '?',
+  breakfast: '早', lunch: '午', dinner: '晚', snack: '點心', late: '宵夜' };
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const map = L.map('map', { preferCanvas: true }).setView(CENTER, 14);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 19 }).addTo(map);
+L.circle(CENTER, { radius: 3000, color: '#1a4fa0', weight: 1, fill: false, dashArray: '4 4' }).addTo(map);
+L.marker(CENTER).addTo(map).bindPopup('中心 (24.1481, 120.6867)');
+const layer = L.layerGroup().addTo(map);
+let all = [];
+
+const gmap = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=${p.gid}`;
+const tags = p => `${ZH[p.temp] || '?'} / ${ZH[p.fullness] || '?'} / 青菜${ZH[p.veg] || '?'} / 湯${ZH[p.soup] || '?'}` + (p.instagrammable ? ' / 📸' : '');
+const color = p => p.temp === 'cold' ? '#1e88e5' : p.temp === 'both' ? '#8e24aa' : p.temp === 'hot' ? '#e53935' : '#9e9e9e';
+
+function openNow(p) {
+  if (!p.hours) return false;
+  const d = new Date(), t = d.getHours() * 60 + d.getMinutes();
+  return (p.hours[DAYS[d.getDay()]] || []).some(([s, e]) => {
+    let [a, b] = [s, e].map(x => +x.slice(0, 2) * 60 + +x.slice(3));
+    if (b <= a) b += 1440;
+    return a <= t && t < b;
+  });
+}
+
+function hoursText(p) {
+  if (!p.hours) return '營業時間未抓到';
+  return DAYS.slice(1).concat('sun').map(d => `${ZH[d] || d}: ${(p.hours[d] || []).map(r => r.join('–')).join(', ') || '休'}`).join('<br>');
+}
+
+function render() {
+  const v = id => document.getElementById(id).value;
+  const dist = +v('f-dist'), temp = v('f-temp'), veg = v('f-veg'), soup = v('f-soup'), full = v('f-full'), meal = v('f-meal');
+  const rating = +v('f-rating'), reviews = +v('f-reviews'), q = v('f-q').trim().toLowerCase(), cat = v('f-cat');
+  const insta = document.getElementById('f-insta').checked, open = document.getElementById('f-open').checked;
+  const shown = all.filter(p =>
+    (!dist || p.dist_m <= dist) && (!cat || p.category === cat) && (!temp || p.temp === temp) && (!veg || p.veg === veg) && (!soup || p.soup === soup) &&
+    (!full || p.fullness === full) && (!meal || (p.meals || []).includes(meal)) && (!rating || p.rating >= rating) &&
+    (!reviews || p.reviews >= reviews) && (!insta || p.instagrammable) && (!open || openNow(p)) &&
+    (!q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q)));
+  layer.clearLayers();
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  const sorted = shown.slice().sort((a, b) => a.dist_m - b.dist_m);
+  const markers = new Map();
+  for (const p of sorted) {
+    const m = L.circleMarker([p.lat, p.lng], { radius: 5, color: color(p), weight: 1, fillOpacity: .75 })
+      .bindPopup(`<b><a href="${gmap(p)}" target="_blank">${p.name}</a></b><br>${p.category || '-'} · ⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m(${p.walk_min}分)${p.price ? ' · ' + p.price : ''}<br>${tags(p)} · ${(p.meals || []).map(x => ZH[x]).join('/')}<br><span style="color:#666;font-size:12px">${hoursText(p)}</span>`);
+    layer.addLayer(m);
+    markers.set(p, m);
+  }
+  const frag = document.createDocumentFragment();
+  for (const p of sorted.slice(0, 500)) {
+    const d = document.createElement('div');
+    d.className = 'row';
+    d.innerHTML = `<div class="n">${p.name}</div><div class="s">${p.category || '-'} · ⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m</div><div class="s">${tags(p)}</div>`;
+    d.onclick = () => { map.setView([p.lat, p.lng], 17); markers.get(p).openPopup(); };
+    frag.appendChild(d);
+  }
+  if (sorted.length > 500) { const d = document.createElement('div'); d.className = 'row s'; d.textContent = `…列表只列最近 500 家，地圖有全部 ${sorted.length} 家`; frag.appendChild(d); }
+  list.appendChild(frag);
+  document.getElementById('n-show').textContent = shown.length;
+  document.getElementById('n-all').textContent = all.length;
+}
+
+fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+  all = d;
+  // 類型下拉：依家數多到少
+  const counts = {};
+  for (const p of d) counts[p.category || '-'] = (counts[p.category || '-'] || 0) + 1;
+  const sel = document.getElementById('f-cat');
+  for (const [c, n] of Object.entries(counts).sort((a, b) => b[1] - a[1])) sel.add(new Option(`${c} (${n})`, c));
+  const withHours = d.filter(p => p.hours).length, classified = d.filter(p => p.source === 'rule' || p.source === 'llm').length;
+  document.getElementById('meta').textContent = `中心 (24.1481, 120.6867)，半徑 3km。共 ${d.length} 家；有營業時間 ${withHours}、已分類 ${classified}（其餘為泛用規則推估）。紅=熱食 藍=冷食 紫=冷熱皆有 灰=未知。`;
+  document.querySelectorAll('.filters select, .filters input').forEach(el => el.addEventListener('input', render));
+  render();
+}).catch(e => { document.getElementById('meta').textContent = '讀取 data.json 失敗：' + e.message; });
+</script>
+</body>
+</html>
