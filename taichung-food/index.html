@@ -113,14 +113,13 @@ function render() {
     markers.set(p, m);
   }
   const frag = document.createDocumentFragment();
-  for (const p of sorted.slice(0, 500)) {
+  for (const p of sorted) {
     const d = document.createElement('div');
     d.className = 'row';
     d.innerHTML = `<div class="n">[${p.category || '-'}]${p.name}</div><div class="s">⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m</div><div class="s">${tags(p)}</div>`;
     d.onclick = () => { map.setView([p.lat, p.lng], 17); markers.get(p).openPopup(); };
     frag.appendChild(d);
   }
-  if (sorted.length > 500) { const d = document.createElement('div'); d.className = 'row s'; d.textContent = `…列表只列最近 500 家，地圖有全部 ${sorted.length} 家`; frag.appendChild(d); }
   list.appendChild(frag);
   document.getElementById('n-show').textContent = shown.length;
   document.getElementById('n-all').textContent = all.length;
