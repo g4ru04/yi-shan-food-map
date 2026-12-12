@@ -76,7 +76,7 @@ const layer = L.layerGroup().addTo(map);
 let all = [];
 
 const gmap = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=${p.gid}`;
-const tags = p => `${ZH[p.temp] || '?'} / ${ZH[p.fullness] || '?'} / 青菜${ZH[p.veg] || '?'} / 湯${ZH[p.soup] || '?'}` + (p.instagrammable ? ' / 📸' : '');
+const tags = p => `${ZH[p.temp] || '?'} / ${p.fullness == null ? '-' : ZH[p.fullness] || '?'} / 青菜${ZH[p.veg] || '?'} / 湯${ZH[p.soup] || '?'}` + (p.instagrammable ? ' / 📸' : '');
 const color = p => p.temp === 'cold' ? '#1e88e5' : p.temp === 'both' ? '#8e24aa' : p.temp === 'hot' ? '#e53935' : '#9e9e9e';
 
 function openNow(p) {
