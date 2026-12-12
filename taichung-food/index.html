@@ -29,6 +29,8 @@
   #list .s { color: #666; font-size: 12px; }
   .tag { display: inline-block; padding: 0 5px; border-radius: 3px; font-size: 11px; margin-right: 3px; border: 1px solid #ccc; color: #555; }
   .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
+  .lbl { font-size: 11px; padding: 0 3px; background: rgba(255,255,255,.85); border: 0; box-shadow: none; }
+  .lbl::before { display: none; }
   @media (max-width: 768px) {
     header { padding: 4px 8px; }
     h1 { font-size: 14px; }
@@ -69,8 +71,18 @@ const map = L.map('map', { preferCanvas: true }).setView(CENTER, 14);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 19 }).addTo(map);
 L.circle(CENTER, { radius: 3000, color: '#1a4fa0', weight: 1, fill: false, dashArray: '4 4' }).addTo(map);
 L.marker(CENTER).addTo(map).bindPopup('中心 (24.1481, 120.6867)');
-const layer = L.layerGroup().addTo(map);
-let all = [];
+const layer = L.layerGroup().addTo(map), labels = L.layerGroup().addTo(map);
+let all = [], shown = [];
+
+// 放大到 18 以上時，畫面內的點顯示店名，不然放大了也認不出哪家是哪家
+function relabel() {
+  labels.clearLayers();
+  if (map.getZoom() < 18) return;
+  const b = map.getBounds();
+  for (const p of shown) if (b.contains([p.lat, p.lng]))
+    labels.addLayer(L.tooltip({ permanent: true, direction: 'right', offset: [6, 0], className: 'lbl', interactive: false }).setLatLng([p.lat, p.lng]).setContent(p.name));
+}
+map.on('moveend zoomend', relabel);
 
 const gmap = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=${p.gid}`;
 const tags = p => `${ZH[p.temp] || '?'} / ${p.fullness == null ? '-' : ZH[p.fullness] || '?'} / 青菜${ZH[p.veg] || '?'}`;
@@ -96,7 +108,7 @@ function render() {
   const dist = +v('f-dist'), temp = v('f-temp'), veg = v('f-veg'), full = v('f-full'), meal = v('f-meal');
   const rating = +v('f-rating'), q = v('f-q').trim().toLowerCase(), cat = v('f-cat');
   const open = document.getElementById('f-open').checked;
-  const shown = all.filter(p =>
+  shown = all.filter(p =>
     (!dist || p.dist_m <= dist) && (!cat || p.group === cat) && (!temp || p.temp === temp) && (!veg || p.veg === veg) &&
     (!full || p.fullness === full) && (!meal || (p.meals || []).includes(meal)) && (!rating || p.rating >= rating) &&
     (!open || openNow(p)) &&
@@ -122,6 +134,7 @@ function render() {
   }
   list.appendChild(frag);
   document.getElementById('n-show').textContent = shown.length;
+  relabel();
 }
 
 fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
