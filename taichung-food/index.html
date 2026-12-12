@@ -13,7 +13,6 @@
   body { margin: 0; display: flex; flex-direction: column; font: 14px/1.45 -apple-system, "PingFang TC", sans-serif; color: #222; background: #f6f6f4; }
   header { padding: 8px 14px; background: #fff; border-bottom: 1px solid #ddd; }
   h1 { font-size: 16px; margin: 0; }
-  h1 small { font-weight: 400; color: #888; font-size: 11px; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; align-items: center; }
   .filters label { white-space: nowrap; }
   .filters select, .filters input, .filters button { font-size: 14px; }
@@ -46,7 +45,7 @@
 </head>
 <body>
 <header>
-  <h1>台中火車站 3km 吃東西地圖 <small>紅=熱 藍=冷 紫=冷熱</small></h1>
+  <h1>台中火車站 3km 吃東西地圖</h1>
   <div class="filters">
     <label>距離 ≤ <select id="f-dist"><option value="">全部</option><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>2500</option></select> m</label>
     <label>類型 <select id="f-cat"><option value="">全部</option></select> <button type="button" id="f-cat-rand" title="隨機挑一個類型">🎲 隨機</button></label>
