@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>台中火車站 3km 吃東西地圖</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -37,8 +37,9 @@
     .filters { gap: 4px 8px; margin-top: 3px; font-size: 12px; }
     .filters select, .filters input, .filters button { font-size: 12px; }
     .filters input[type=search] { width: 90px; }
-    main { grid-template-columns: 1fr; grid-template-rows: 1fr 28vh; }
-    #list { border-left: 0; border-top: 1px solid #ddd; }
+    main { grid-template-columns: 1fr; grid-template-rows: 1fr 38vh; }
+    #list { border-left: 0; border-top: 1px solid #ddd; padding-bottom: env(safe-area-inset-bottom, 20px); }
+    #list .row { padding: 9px 12px; }
   }
 </style>
 </head>
