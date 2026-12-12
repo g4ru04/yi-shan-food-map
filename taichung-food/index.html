@@ -48,7 +48,7 @@
   <h1>台中火車站 3km 吃東西地圖</h1>
   <div class="filters">
     <label>距離 ≤ <select id="f-dist"><option value="">全部</option><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>2500</option></select> m</label>
-    <label>類型 <select id="f-cat"><option value="">全部</option></select> <button type="button" id="f-cat-rand" title="隨機挑一個類型">🎲 隨機</button></label>
+    <label>類型 <select id="f-cat"><option value="">全部</option></select> <button type="button" id="f-cat-rand" title="隨機挑一個類型">🎲 隨機</button> <button type="button" id="f-near" title="取得目前位置，從符合篩選的店裡隨機挑 500m 內 3 家">📍 附近隨便</button></label>
     <label>星數 ≥ <select id="f-rating"><option value="">全部</option><option>4.0</option><option>4.3</option><option>4.5</option></select></label>
     <input type="search" id="f-q" placeholder="店名 / 類型">
     <label>熱食 <select id="f-temp"><option value="">全部</option><option value="hot">熱</option><option value="cold">冷</option><option value="both">冷熱皆有</option></select></label>
@@ -56,7 +56,7 @@
     <label>吃飽 <select id="f-full"><option value="">全部</option><option value="full">飽</option><option value="medium">普通</option><option value="light">點心</option></select></label>
     <label>餐別 <select id="f-meal"><option value="">全部</option><option value="breakfast">早餐</option><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="snack">點心</option><option value="late">宵夜</option></select></label>
     <label><input type="checkbox" id="f-open"> 現在營業中</label>
-    <span class="count"><b id="n-show">0</b> 家</span>
+    <span class="count"><span id="note"></span><b id="n-show">0</b> 家</span>
   </div>
 </header>
 <main>
@@ -73,7 +73,8 @@ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_M
 L.circle(CENTER, { radius: 3000, color: '#1a4fa0', weight: 1, fill: false, dashArray: '4 4' }).addTo(map);
 L.marker(CENTER).addTo(map).bindPopup('中心 (24.1481, 120.6867)');
 const layer = L.layerGroup().addTo(map), labels = L.layerGroup().addTo(map);
-let all = [], shown = [];
+let all = [], shown = [], pick = null;  // pick：「附近隨便」抽出的 3 家，改任何篩選就清掉
+const meMarker = L.circleMarker([0, 0], { radius: 8, color: '#fff', weight: 2, fillColor: '#1a4fa0', fillOpacity: 1 }).bindPopup('你在這');
 
 // 放大到 18 以上時，畫面內的點顯示店名，不然放大了也認不出哪家是哪家
 function relabel() {
@@ -109,7 +110,7 @@ function render() {
   const dist = +v('f-dist'), temp = v('f-temp'), veg = v('f-veg'), full = v('f-full'), meal = v('f-meal');
   const rating = +v('f-rating'), q = v('f-q').trim().toLowerCase(), cat = v('f-cat');
   const open = document.getElementById('f-open').checked;
-  shown = all.filter(p =>
+  shown = pick || all.filter(p =>
     (!dist || p.dist_m <= dist) && (!cat || p.group === cat) && (!temp || p.temp === temp) && (!veg || p.veg === veg) &&
     (!full || p.fullness === full) && (!meal || (p.meals || []).includes(meal)) && (!rating || p.rating >= rating) &&
     (!open || openNow(p)) &&
@@ -135,6 +136,7 @@ function render() {
   }
   list.appendChild(frag);
   document.getElementById('n-show').textContent = shown.length;
+  document.getElementById('note').textContent = pick ? '附近隨便 ' : '';
   relabel();
 }
 
@@ -145,8 +147,20 @@ fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   for (const p of d) counts[p.group] = (counts[p.group] || 0) + 1;
   const sel = document.getElementById('f-cat');
   for (const [c, n] of Object.entries(counts).sort((a, b) => b[1] - a[1])) sel.add(new Option(`${c} (${n})`, c));
-  document.querySelectorAll('.filters select, .filters input').forEach(el => el.addEventListener('input', render));
-  document.getElementById('f-cat-rand').onclick = () => { sel.selectedIndex = 1 + Math.floor(Math.random() * (sel.options.length - 1)); render(); };
+  document.querySelectorAll('.filters select, .filters input').forEach(el => el.addEventListener('input', () => { pick = null; render(); }));
+  document.getElementById('f-cat-rand').onclick = () => { pick = null; sel.selectedIndex = 1 + Math.floor(Math.random() * (sel.options.length - 1)); render(); };
+  document.getElementById('f-near').onclick = () => {
+    pick = null; render();  // 先依目前篩選算出候選，再從中挑 500m 內的
+    navigator.geolocation.getCurrentPosition(pos => {
+      const me = [pos.coords.latitude, pos.coords.longitude];
+      meMarker.setLatLng(me).addTo(map);
+      const near = shown.filter(p => map.distance(me, [p.lat, p.lng]) <= 500);
+      if (!near.length) { document.getElementById('note').textContent = '500m 內沒有符合的店 '; return; }
+      pick = near.sort(() => Math.random() - .5).slice(0, 3);
+      render();
+      map.fitBounds(L.latLngBounds([me, ...pick.map(p => [p.lat, p.lng])]).pad(0.3));
+    }, e => { document.getElementById('note').textContent = '拿不到位置（' + e.message + '） '; }, { enableHighAccuracy: true, timeout: 10000 });
+  };
   render();
 }).catch(e => { document.querySelector('h1').textContent = '讀取 data.json 失敗：' + e.message; });
 </script>
