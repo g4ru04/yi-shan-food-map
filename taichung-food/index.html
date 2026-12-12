@@ -129,7 +129,7 @@ function render() {
   for (const p of sorted) {
     const d = document.createElement('div');
     d.className = 'row';
-    d.innerHTML = `<div class="n">[${p.group}]${p.name}</div><div class="s">⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m</div><div class="s">${tags(p)}</div>`;
+    d.innerHTML = `<div class="n">${p.name}</div><div class="s">${p.group} · ⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m</div><div class="s">${tags(p)}</div>`;
     d.onclick = () => { map.setView([p.lat, p.lng], 17); markers.get(p).openPopup(); };
     frag.appendChild(d);
   }
