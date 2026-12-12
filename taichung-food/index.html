@@ -25,6 +25,7 @@
   #list { overflow: auto; border-left: 1px solid #ddd; background: #fff; }
   #list .row { padding: 6px 10px; border-bottom: 1px solid #eee; cursor: pointer; }
   #list .row:hover { background: #fff8e1; }
+  #list .n, #list .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #list .n { font-weight: 600; color: #1a4fa0; }
   #list .s { color: #666; font-size: 12px; }
   .tag { display: inline-block; padding: 0 5px; border-radius: 3px; font-size: 11px; margin-right: 3px; border: 1px solid #ccc; color: #555; }
@@ -129,7 +130,7 @@ function render() {
   for (const p of sorted) {
     const d = document.createElement('div');
     d.className = 'row';
-    d.innerHTML = `<div class="n">${p.name}</div><div class="s">${p.group} · ⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m</div><div class="s">${tags(p)}</div>`;
+    d.innerHTML = `<div class="n">${p.name}</div><div class="s">${p.group} · ⭐${p.rating} · ${p.reviews}評 · 🚶${p.walk_m}m · ${tags(p)}</div>`;
     d.onclick = () => { map.setView([p.lat, p.lng], 17); markers.get(p).openPopup(); };
     frag.appendChild(d);
   }
