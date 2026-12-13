@@ -64,4 +64,4 @@
   - 照片只存本機 `591-rent-house/data/photos/<id>/`(每輪 watch 存新房源的,下架後照留);看已消失房源照片:`node scripts/591-rent.mjs photos` → `open 591-rent-house/data/gallery.html`
   - 爬蟲 `scripts/591-rent.mjs watch`(排程入口 `scripts/591-watch.sh`,每 5 小時由這台(ben)的 launchd 跑);`dump` 才會更新 `data.json` 靜態備份
   - Claude 指令正本 `591-rent-house/claude/auto-retrieve-rent-data.md`(`~/.claude/commands/` 底下是 symlink)
-- `taichung-food/`:台中火車站 (24.1481,120.6867) 3km 吃東西地圖(無密碼鎖、純靜態)。`data.json` 由 `~/claude-assistant/script/taichung-food-export.py` 從爬蟲資料 `~/claude-assistant/data/taichung-food-spots.json` 產生,**不要手改**;要更新就重跑 export 再 commit。爬蟲/推薦腳本在 `~/claude-assistant/script/taichung-food-*`,`/auto-taichung-food` 可手動觸發。
+- `taichung-food/`:台中火車站 (24.1481,120.6867) 3km 吃東西地圖(無密碼鎖、純靜態)。**先讀 `taichung-food/README.md`**(更新流程、欄位、注意事項)。`data.json` 由 `~/claude-assistant/script/taichung-food-export.py` 從爬蟲資料 `~/claude-assistant/data/taichung-food-spots.json` 產生,**不要手改**;要更新就重跑 export 再 commit。爬蟲/推薦腳本在 `~/claude-assistant/script/taichung-food-*`,`/auto-taichung-food` 可手動觸發。
