@@ -204,7 +204,7 @@ fetch('data.json', { cache: 'no-cache' }).then(r => {
     if (!near.length) document.getElementById('note').textContent = '中心 500m 內沒有符合的店 ';
   }
   document.getElementById('f-near').onclick = () => { if (map.getZoom() < 16) map.setZoom(16); pickNear(); };
-  map.on('moveend', () => { if (pick) pickNear(); });
+  map.on('dragend', () => { if (pick) pickNear(); });  // 只在使用者拖動時重挑；popup 開啟的自動平移（moveend）不能觸發，否則框一開就被重畫掉
   render();
 }).catch(e => { document.querySelector('h1').textContent = '讀取 data.json 失敗：' + e.message; });
 </script>
