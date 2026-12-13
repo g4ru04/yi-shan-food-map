@@ -58,7 +58,7 @@
   <div class="filters">
     <input type="search" id="f-q" placeholder="店名 / 類型">
     <label><span id="dist-lbl">距離</span> ≤ <select id="f-dist"><option value="">全部</option><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>2500</option></select> m</label>
-    <label>類型 <select id="f-cat"><option value="">全部</option></select> <button type="button" id="f-cat-rand" title="隨機挑一個類型">🎲 隨機類型</button> <a href="#" id="f-cat-cancel" hidden>取消類型隨機</a> <button type="button" id="f-near" title="以地圖中心為準，從符合篩選的店裡隨機挑 500m 內 3 家；拖動地圖會重挑">📍 附近隨便</button></label>
+    <label>類型 <select id="f-cat"><option value="">全部</option></select> <button type="button" id="f-cat-rand" title="隨機挑一個類型">🎲 隨機類型</button> <a href="#" id="f-cat-cancel" hidden>取消類型隨機</a> <button type="button" id="f-near" title="以地圖中心為準，從符合篩選的店裡隨機挑 500m 內 3 家；再按一次重抽">📍 附近隨便</button></label>
     <a href="#" id="f-cancel" hidden>取消附近隨便</a>
     <label>星數 ≥ <select id="f-rating"><option value="">全部</option><option>4.0</option><option>4.3</option><option>4.5</option></select></label>
     <label>熱食 <select id="f-temp"><option value="">全部</option><option value="hot">熱</option><option value="cold">冷</option></select></label>
@@ -192,7 +192,7 @@ fetch('data.json', { cache: 'no-cache' }).then(r => {
   sel.addEventListener('input', () => { document.getElementById('f-cat-cancel').hidden = true; });  // 自己手動選類型就不算隨機
   document.getElementById('f-cancel').onclick = e => { e.preventDefault(); pick = null; nearCircle.remove(); render(); };
   document.getElementById('fbox').addEventListener('toggle', () => map.invalidateSize());
-  // 附近隨便：以「地圖中心」為準挑 500m 內 3 家；開著的時候拖地圖，就依新中心重挑
+  // 附近隨便：以按下當時的「地圖中心」為準挑 500m 內 3 家；之後移動地圖不重抽，要重抽再按一次
   const nearCircle = L.circle([0, 0], { pane: 'me', radius: 500, color: '#c62828', weight: 1, dashArray: '4 4', fill: false, interactive: false });
   function pickNear() {
     const c = map.getCenter();
@@ -204,7 +204,6 @@ fetch('data.json', { cache: 'no-cache' }).then(r => {
     if (!near.length) document.getElementById('note').textContent = '中心 500m 內沒有符合的店 ';
   }
   document.getElementById('f-near').onclick = () => { if (map.getZoom() < 16) map.setZoom(16); pickNear(); };
-  map.on('dragend', () => { if (pick) pickNear(); });  // 只在使用者拖動時重挑；popup 開啟的自動平移（moveend）不能觸發，否則框一開就被重畫掉
   render();
 }).catch(e => { document.querySelector('h1').textContent = '讀取 data.json 失敗：' + e.message; });
 </script>
