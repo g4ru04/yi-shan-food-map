@@ -13,6 +13,7 @@
   body { margin: 0; display: flex; flex-direction: column; font: 14px/1.45 -apple-system, "PingFang TC", sans-serif; color: #222; background: #f6f6f4; }
   header { padding: 8px 14px; background: #fff; border-bottom: 1px solid #ddd; }
   h1 { font-size: 16px; margin: 0; }
+  #updated { font-weight: 400; color: #888; font-size: 11px; margin-left: 6px; }
   #fbox > summary { cursor: pointer; padding: 4px 0; font-weight: 600; color: #1a4fa0; }
   #f-cancel, #f-cat-cancel { font-size: 12px; margin-left: 6px; color: #c62828; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 2px; align-items: center; }
@@ -51,7 +52,7 @@
 </head>
 <body>
 <header>
-  <h1>台中吃什麼</h1>
+  <h1>台中吃什麼 <small id="updated"></small></h1>
   <details id="fbox" open>
   <summary>篩選 / <span id="note"></span><b id="n-show">0</b> 家</summary>
   <div class="filters">
@@ -154,7 +155,7 @@ function render() {
   const markers = new Map();
   for (const p of sorted) {
     const m = L.circleMarker([p.lat, p.lng], { radius: 5, color: color(p), weight: 1, fillOpacity: .75 })
-      .bindPopup(`<b><a href="${gmap(p)}" target="_blank">[${p.group}]${p.name}</a></b>${p.category ? ' · ' + p.category : ''}<br>⭐${p.rating} · ${p.reviews}評 · 🚶${walkOf(p)}m(${Math.round(walkOf(p) / 80)}分)${p.price ? ' · ' + p.price : ''}<br>${tags(p)} · ${(p.meals || []).map(x => ZH[x]).join('/')}<br><span style="color:#666;font-size:12px">${hoursText(p)}</span>`);
+      .bindPopup(`<b><a href="${gmap(p)}" target="_blank">${p.name}</a></b><br>${p.group}${p.category ? ' · ' + p.category : ''}<br>⭐${p.rating} · ${p.reviews}評 · 🚶${walkOf(p)}m(${Math.round(walkOf(p) / 80)}分)${p.price ? ' · ' + p.price : ''}<br>${tags(p)} · ${(p.meals || []).map(x => ZH[x]).join('/')}<br><span style="color:#666;font-size:12px">${hoursText(p)}</span>`);
     layer.addLayer(m);
     markers.set(p, m);
   }
@@ -173,7 +174,11 @@ function render() {
   relabel();
 }
 
-fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+fetch('data.json', { cache: 'no-cache' }).then(r => {
+  const lm = r.headers.get('last-modified');  // GitHub Pages 會給；本機 file:// 沒有就不顯示
+  if (lm) document.getElementById('updated').textContent = '更新 ' + new Date(lm).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  return r.json();
+}).then(d => {
   all = d;
   // 類型下拉：依家數多到少
   const counts = {};
