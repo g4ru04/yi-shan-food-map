@@ -165,7 +165,7 @@ function render() {
     const d = document.createElement('div');
     d.className = 'row';
     d.innerHTML = `<div class="n">${p.name}</div><div class="s">${p.group} · ⭐${p.rating} · ${p.reviews}評 · 🚶${walkOf(p)}m · ${tags(p)}</div>`;
-    d.onclick = () => { map.setView([p.lat, p.lng], 17); markers.get(p).openPopup(); };
+    d.onclick = () => { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 16)); markers.get(p).openPopup(); };  // 已經放大就只平移，不改 zoom
     frag.appendChild(d);
   }
   list.appendChild(frag);
