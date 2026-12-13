@@ -36,7 +36,7 @@
   #list .s { color: #666; font-size: 12px; }
   .tag { display: inline-block; padding: 0 5px; border-radius: 3px; font-size: 11px; margin-right: 3px; border: 1px solid #ccc; color: #555; }
   .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
-  .lbl { font-size: 11px; padding: 0 3px; background: rgba(255,255,255,.85); border: 0; box-shadow: none; }
+  .lbl { cursor: pointer; font-size: 11px; padding: 0 3px; background: rgba(255,255,255,.85); border: 0; box-shadow: none; }
   .lbl::before { display: none; }
   @media (max-width: 768px) {
     header { padding: 4px 8px; }
@@ -83,7 +83,7 @@ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_M
 L.circle(CENTER, { radius: 3000, color: '#1a4fa0', weight: 1, fill: false, dashArray: '4 4' }).addTo(map);
 L.marker(CENTER).addTo(map).bindPopup('中心 (24.1481, 120.6867)');
 const layer = L.layerGroup().addTo(map), labels = L.layerGroup().addTo(map);
-let all = [], shown = [], pick = null, me = null;  // pick：「附近隨便」抽出的 3 家，改任何篩選就清掉；me：使用者定位（有的話距離就以它為準）
+let all = [], shown = [], pick = null, me = null, markers = new Map();  // pick：「附近隨便」抽出的 3 家，改任何篩選就清掉；me：使用者定位（有的話距離就以它為準）
 function locate(cb) {
   navigator.geolocation.getCurrentPosition(pos => {
     me = [pos.coords.latitude, pos.coords.longitude];
@@ -115,7 +115,8 @@ function relabel() {
   if (map.getZoom() < 18) return;
   const b = map.getBounds();
   for (const p of shown) if (b.contains([p.lat, p.lng]))
-    labels.addLayer(L.tooltip({ permanent: true, direction: 'right', offset: [6, 0], className: 'lbl', interactive: false }).setLatLng([p.lat, p.lng]).setContent(p.name));
+    labels.addLayer(L.tooltip({ permanent: true, direction: 'right', offset: [6, 0], className: 'lbl', interactive: true }).setLatLng([p.lat, p.lng]).setContent(p.name)
+      .on('click', () => markers.get(p).openPopup()));  // 點店名 = 點那個點
 }
 map.on('moveend zoomend', relabel);
 
@@ -152,7 +153,7 @@ function render() {
   const list = document.getElementById('list');
   list.innerHTML = '';
   const sorted = shown.slice().sort((a, b) => distOf(a) - distOf(b));
-  const markers = new Map();
+  markers = new Map();
   for (const p of sorted) {
     const m = L.circleMarker([p.lat, p.lng], { radius: 5, color: color(p), weight: 1, fillOpacity: .75 })
       .bindPopup(`<b><a href="${gmap(p)}" target="_blank">${p.name}</a></b><br>${p.group}${p.category ? ' · ' + p.category : ''}<br>⭐${p.rating} · ${p.reviews}評 · 🚶${walkOf(p)}m(${Math.round(walkOf(p) / 80)}分)${p.price ? ' · ' + p.price : ''}<br>${tags(p)} · ${(p.meals || []).map(x => ZH[x]).join('/')}<br><span style="color:#666;font-size:12px">${hoursText(p)}</span>`);
