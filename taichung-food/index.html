@@ -13,16 +13,13 @@
   body { margin: 0; display: flex; flex-direction: column; font: 14px/1.45 -apple-system, "PingFang TC", sans-serif; color: #222; background: #f6f6f4; }
   header { padding: 8px 14px; background: #fff; border-bottom: 1px solid #ddd; }
   h1 { font-size: 16px; margin: 0; }
-  #f-toggle { font-size: 12px; margin-left: 6px; }
+  #fbox > summary { cursor: pointer; padding: 4px 0; font-weight: 600; color: #1a4fa0; }
   #f-cancel { font-size: 12px; margin-left: 6px; color: #c62828; }
-  .filters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; align-items: center; }
-  .filters[hidden] { display: none; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 2px; align-items: center; }
   .filters label { white-space: nowrap; }
   .locate { width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 5px rgba(0,0,0,.4); font-size: 22px; line-height: 40px; text-align: center; cursor: pointer; color: #1a4fa0; }
   .filters select, .filters input, .filters button { font-size: 14px; }
   .filters input[type=search] { width: 160px; }
-  .count { font-weight: 600; margin-left: auto; white-space: nowrap; }
-  .count b { color: #1a4fa0; }
   main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 360px; }
   #map { height: 100%; }
   #list { overflow: auto; border-left: 1px solid #ddd; background: #fff; }
@@ -49,10 +46,13 @@
 </head>
 <body>
 <header>
-  <h1>台中吃什麼 <button type="button" id="f-toggle" title="收合 / 展開篩選列">篩選 ▴</button></h1>
+  <h1>台中吃什麼</h1>
+  <details id="fbox" open>
+  <summary>篩選 / <span id="note"></span><b id="n-show">0</b> 家</summary>
   <div class="filters">
     <label><span id="dist-lbl">距離</span> ≤ <select id="f-dist"><option value="">全部</option><option>500</option><option>1000</option><option>1500</option><option>2000</option><option>2500</option></select> m</label>
-    <label>類型 <select id="f-cat"><option value="">全部</option></select> <button type="button" id="f-cat-rand" title="隨機挑一個類型">🎲 隨機類型</button> <button type="button" id="f-near" title="取得目前位置，從符合篩選的店裡隨機挑 500m 內 3 家">📍 附近隨便</button> <a href="#" id="f-cancel" hidden>取消隨機三項</a></label>
+    <label>類型 <select id="f-cat"><option value="">全部</option></select> <button type="button" id="f-cat-rand" title="隨機挑一個類型">🎲 隨機類型</button> <button type="button" id="f-near" title="取得目前位置，從符合篩選的店裡隨機挑 500m 內 3 家">📍 附近隨便</button></label>
+    <a href="#" id="f-cancel" hidden>取消隨機三項</a>
     <label>星數 ≥ <select id="f-rating"><option value="">全部</option><option>4.0</option><option>4.3</option><option>4.5</option></select></label>
     <input type="search" id="f-q" placeholder="店名 / 類型">
     <label>熱食 <select id="f-temp"><option value="">全部</option><option value="hot">熱</option><option value="cold">冷</option></select></label>
@@ -60,8 +60,8 @@
     <label>吃飽 <select id="f-full"><option value="">全部</option><option value="full">飽</option><option value="medium">普通</option><option value="light">點心</option></select></label>
     <label>餐別 <select id="f-meal"><option value="">全部</option><option value="breakfast">早餐</option><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="snack">點心</option><option value="late">宵夜</option></select></label>
     <label><input type="checkbox" id="f-open"> 現在營業中</label>
-    <span class="count"><span id="note"></span><b id="n-show">0</b> 家</span>
   </div>
+  </details>
 </header>
 <main>
   <div id="map"></div>
@@ -168,7 +168,7 @@ fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   document.querySelectorAll('.filters select, .filters input').forEach(el => el.addEventListener('input', () => { pick = null; render(); }));
   document.getElementById('f-cat-rand').onclick = () => { pick = null; sel.selectedIndex = 1 + Math.floor(Math.random() * (sel.options.length - 1)); render(); };
   document.getElementById('f-cancel').onclick = e => { e.preventDefault(); pick = null; render(); };
-  document.getElementById('f-toggle').onclick = e => { const f = document.querySelector('.filters'); f.hidden = !f.hidden; e.target.textContent = f.hidden ? '篩選 ▾' : '篩選 ▴'; map.invalidateSize(); };
+  document.getElementById('fbox').addEventListener('toggle', () => map.invalidateSize());
   document.getElementById('f-near').onclick = () => {
     pick = null; render();  // 先依目前篩選算出候選，再從中挑 500m 內的
     locate(() => {
