@@ -111,8 +111,10 @@ new L.Control.Locate({ position: 'bottomright' }).addTo(map);
 const distOf = p => me ? map.distance(me, [p.lat, p.lng]) : p.dist_m;
 const walkOf = p => me ? Math.round(distOf(p) * 1.3) : p.walk_m;
 map.createPane('me').style.zIndex = 650;  // 藍點要壓在幾千個店家點上面
-const meMarker = L.circleMarker([0, 0], { pane: 'me', radius: 8, color: '#fff', weight: 3, fillColor: '#4285f4', fillOpacity: 1 }).bindPopup('📍 你的位置');
-const meCircle = L.circle([0, 0], { pane: 'me', radius: 0, color: '#4285f4', weight: 1, opacity: .4, fillColor: '#4285f4', fillOpacity: .12, interactive: false });
+// 這個 pane 要用 SVG：canvas renderer 的整張 canvas 會蓋在店家點的 canvas 上吃掉點擊，SVG 只有 interactive 的形狀會接事件
+const meSvg = L.svg({ pane: 'me' });
+const meMarker = L.circleMarker([0, 0], { pane: 'me', renderer: meSvg, radius: 8, color: '#fff', weight: 3, fillColor: '#4285f4', fillOpacity: 1 }).bindPopup('📍 你的位置');
+const meCircle = L.circle([0, 0], { pane: 'me', renderer: meSvg, radius: 0, color: '#4285f4', weight: 1, opacity: .4, fillColor: '#4285f4', fillOpacity: .12, interactive: false });
 
 // 放大到 18 以上時，畫面內的點顯示店名，不然放大了也認不出哪家是哪家
 function relabel() {
@@ -198,7 +200,7 @@ fetch('data.json', { cache: 'no-cache' }).then(r => {
   document.getElementById('f-cancel').onclick = e => { e.preventDefault(); pick = null; nearCircle.remove(); render(); };
   document.getElementById('fbox').addEventListener('toggle', () => map.invalidateSize());
   // 附近隨便：以按下當時的「地圖中心」為準挑 500m 內 3 家；之後移動地圖不重抽，要重抽再按一次
-  const nearCircle = L.circle([0, 0], { pane: 'me', radius: 500, color: '#c62828', weight: 1, dashArray: '4 4', fill: false, interactive: false });
+  const nearCircle = L.circle([0, 0], { pane: 'me', renderer: meSvg, radius: 500, color: '#c62828', weight: 1, dashArray: '4 4', fill: false, interactive: false });
   function pickNear() {
     const c = map.getCenter();
     pick = null; render();  // 先依目前篩選算出候選
