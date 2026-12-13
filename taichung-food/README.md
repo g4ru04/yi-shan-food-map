@@ -28,7 +28,7 @@
 
 ## 排程
 
-- `com.ben.taichung-food-refresh`：**每月 1 號 03:00** 跑 `run.sh 8 full`（wrapper 在 `script/launchd/[food][monthly 1st 03:00] 台中美食全區更新`，log `/tmp/taichung-food-run.log`）。
+- `com.ben.taichung-food-refresh`：**每月 1 號 00:10** 先發 Slack 通知再跑 `run.sh 8 full`，跑完 run.sh 會發「跑完 + 前後差異」（wrapper 在 `script/launchd/[food][monthly 1st 00:10] 台中美食全區更新`，log `/tmp/taichung-food-run.log`）。
 - `com.ben.taichung-food-recommend`：五六日三餐推薦。
 - 網頁標題右邊的「更新 M/D HH:mm」取自 GitHub Pages 回的 `data.json` Last-Modified。
 
