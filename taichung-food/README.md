@@ -26,6 +26,12 @@
 | `script/taichung-food-run.sh` | 一鍵：scrape → enrich → classify → export → git push → Slack 摘要 |
 | `~/.claude/commands/auto-taichung-food.md` | `/auto-taichung-food [status|export|餐別]` |
 
+## 排程
+
+- `com.ben.taichung-food-refresh`：**每月 1 號 03:00** 跑 `run.sh 8 full`（wrapper 在 `script/launchd/[food][monthly 1st 03:00] 台中美食全區更新`，log `/tmp/taichung-food-run.log`）。
+- `com.ben.taichung-food-recommend`：五六日三餐推薦。
+- 網頁標題右邊的「更新 M/D HH:mm」取自 GitHub Pages 回的 `data.json` Last-Modified。
+
 ## 標準更新流程
 
 ```bash
@@ -47,7 +53,8 @@ cd yi-shan-food-map && git add taichung-food/data.json && git commit -m "taichun
 - 三種 phase（可連跑：`run.sh 4 core1 core2`）：
   - `full`：中心 zoom 16 × 110 個關鍵字 → 3km 內每 300m 一格 zoom 20 × 餐廳/小吃/美食/吃的（由近到遠）→ ±1.5km 四個偏移點 zoom 17 × 全部關鍵字。約 1,780 次搜尋、7–8 小時。
   - `core1`：110 個關鍵字 × (中心 zoom 17 + 東西南北各 600m zoom 18)，560 次，只為了把 1km 內撈乾淨。
-  - `core2`：1km 內每 200m 一格 zoom 20 × 餐廳/小吃/美食/吃的/早餐/宵夜，約 480 次。
+  - `core2`：1km 內每 200m 一格 zoom 20 × 餐廳/小吃/美食/吃的/早餐/宵夜，408 次、約 1.5 小時。
+  - `ring`：1–3km 外圈同樣 200m 細格 × 6 個泛用詞，3,768 次、約 10 小時（由近到遠，時數到了就停）。
 - 關鍵字清單在 `KEYWORDS`（餐廳、小吃、早餐、便當、麵、飯、火鍋、拉麵、壽司、咖哩、素食、甜點、咖啡廳、手搖飲、酒吧…）。要補新菜系就加這裡。
 - 卡片層就丟掉的：`EXCLUDE` 店名/類型（超商、藥局、旅館、健身、寵物、市場、夜市…）、卡片寫 永久停業/永久歇業/暫時關閉/暫停營業、距中心 > 3km。
 - 每次搜尋間隔 1–3 秒；連續 5 次抓不到 feed 視為被限速，睡 5 分鐘。每搜完一次就 merge 寫回主資料庫（tmp + rename），隨時可殺、可重跑，重跑會更新星數/評論數。
