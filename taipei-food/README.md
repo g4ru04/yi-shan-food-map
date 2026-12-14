@@ -45,5 +45,5 @@ cd yi-shan-food-map && git add taipei-food/data.json && git commit -m "taipei-fo
 ## 注意事項
 
 - 台北市中心密度遠高於台中火車站一帶：每次搜尋上限約 120 筆，`full` 的 300m 格點在這裡較容易飽和，覆蓋不足時補跑 `core2`（1km 內 200m 細格）或 `ring`（1–3km）。
-- 店家數量多 → enrich（每家約 7 秒、1 個 worker）會比台中的 11 小時更久，期間 Chrome 視窗在螢幕外，跳人工驗證要手動點掉（log 出現 `CAPTCHA`）。
+- 店家數量多 → enrich（headless、每家約 3 秒、1 個 worker）1 萬家約 8–10 小時。跳人工驗證時 log 出現 `CAPTCHA` 並睡 5 分鐘再試，一直出現就殺掉改 `--show` 跑。
 - 台中與台北的 pipeline 各寫各的資料檔，可以同時跑，但兩個都開 Chrome 打 Google，被限速／驗證的機率會變高。

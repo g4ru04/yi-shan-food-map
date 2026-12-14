@@ -66,9 +66,9 @@ cd yi-shan-food-map && git add taichung-food/data.json && git commit -m "taichun
 ### 2. 補營業時間 `enrich.js [--limit N] [--force] [--redo] [--show]`
 
 - 預設只處理沒有 `hours_checked` 的；`--redo` 連「查過但沒抓到時間」的一起重查；`--force` 全部重查。
-- **一定要有視窗的 Chrome**（headless 會拿到精簡版店頁，只有今天的時間）。預設視窗丟到螢幕外（`--window-position=-3000,-3000`）；`--show` 放在螢幕上。
+- 預設 **headless**（2026-12-14 實測 12 家 11 家拿到 7 天表，沒拿到的是 Google 上本來就沒填），每家約 3 秒。關鍵是要帶一般桌面 UA：headless 預設 UA 含 `HeadlessChrome`，Google 會給只有今天時間的精簡版店頁，之前「一定要有視窗」的說法就是這個原因。`--show` 改開有視窗的 Chrome，驗證跳太頻繁時用。
 - 店家當下**休息中**時，Google 把 7 天時間表收合，腳本會 JS click `[aria-label*="營業時間"]` 展開再讀 `table tr`（Playwright 座標點擊點不到，按鈕只有 24px）。
-- 遇到 Google 人工驗證（網址含 `/sorry/` 或頁面有「非一般流量」）會每 15 秒重試並印 `CAPTCHA`，**要人在 Chrome 視窗點掉**；驗證跳太頻繁就用 1 個 worker（目前 `CONCURRENCY = 1`，每家約 7 秒，6,000 家約 11 小時）。
+- 遇到 Google 人工驗證（網址含 `/sorry/` 或頁面有「非一般流量」）會印 `CAPTCHA`：headless 沒人能點，睡 5 分鐘再試；`--show` 模式每 15 秒重試，**要人在 Chrome 視窗點掉**。log 一直出現 CAPTCHA 就殺掉改 `--show` 跑。目前 `CONCURRENCY = 1`（2026-12-12 開 3 個驗證跳太頻繁）。
 - 歇業判斷字樣：永久停業｜永久歇業｜暫時關閉｜暫停營業｜已歇業 → `permanently_closed: true`。
 - 抓不到時間的多半是 Google 上本來就沒填的小店，約 10%。
 
@@ -118,7 +118,7 @@ cd yi-shan-food-map && git add taichung-food/data.json && git commit -m "taichun
 ## 重跑前的注意事項
 
 1. **不要同時跑兩個會寫主資料庫的程序**（scrape / enrich / classify 都是整檔寫回）。enrich 跑到一半要改旗標，先殺掉再改再重啟；export 只讀不寫，隨時可跑。
-2. 補時間用的 Chrome 視窗**不要關**，看到驗證頁點掉即可；關掉會讓剩下的全部快速失敗（log 出現 `browser has been closed`）。
+2. 用 `--show` 補時間時 Chrome 視窗**不要關**，看到驗證頁點掉即可；關掉會讓剩下的全部快速失敗（log 出現 `browser has been closed`）。預設 headless 沒有視窗，不用管。
 3. `run.sh` 跑完會 `git push` data.json 並發 Slack；中途失敗會在 Slack 摘要看到 0 家，先看 `/tmp/taichung-food-run.log`。
 4. 使用者回報「某店沒有」時先查主資料庫：`python3 -c "import json; d=json.load(open('data/taichung-food-spots.json')); print([v['name'] for v in d.values() if '關鍵字' in v['name']])"`，到目前為止回報的都是「在資料裡但地圖上難找」。
 5. 使用者回報「某店已歇業」：開店頁確認字樣後，把該筆 `permanently_closed` 設 true 再 export（enrich 沒在跑時才能寫）。
