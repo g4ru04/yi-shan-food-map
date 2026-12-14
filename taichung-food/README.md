@@ -14,6 +14,8 @@
 
 ## 檔案與腳本（都在 `~/claude-assistant`）
 
+所有腳本都吃環境變數 `FOOD_CITY`（預設 `taichung`，不帶就是台中）；`FOOD_CITY=taipei` 會改用台北中心點與 `data/taipei-food-spots.json`，見 `../taipei-food/README.md`。
+
 | 檔案 | 用途 |
 |---|---|
 | `data/taichung-food-spots.json` | **主資料庫**，dict，key = Google place id（`0x…:0x…`）。所有腳本都讀寫這一份 |
