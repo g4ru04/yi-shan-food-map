@@ -5,9 +5,9 @@
 <title>台北吃什麼</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="description" content="松江南京／南京東路一帶 3km 美食表：Google 地圖上的吃喝店家，可依距離、類型、冷熱、青菜、餐別篩選，每月更新。">
+<meta name="description" content="松江南京、新莊體育園區各 3km 美食表：Google 地圖上的吃喝店家，可依距離、類型、冷熱、青菜、餐別篩選，每月更新。">
 <meta property="og:title" content="台北吃什麼">
-<meta property="og:description" content="松江南京／南京東路一帶 3km 美食表：Google 地圖上的吃喝店家，可依距離、類型、冷熱、青菜、餐別篩選，每月更新。">
+<meta property="og:description" content="松江南京、新莊體育園區各 3km 美食表：Google 地圖上的吃喝店家，可依距離、類型、冷熱、青菜、餐別篩選，每月更新。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍜</text></svg>">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -79,14 +79,15 @@
   <div id="list"></div>
 </main>
 <script>
-const CENTER = [25.052480, 121.536267];
+const CENTERS = [[25.052480, 121.536267], [25.0476, 121.4504]];  // 松江南京、新莊體育園區，各畫 3km；data.json 的 dist_m 是離較近中心的距離
 const ZH = { hot: '熱', cold: '冷', both: '冷熱', full: '飽', medium: '普通', light: '點心', yes: '有', some: '少', no: '無', unknown: '?',
   breakfast: '早', lunch: '午', dinner: '晚', snack: '點心', late: '宵夜' };
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-const map = L.map('map', { preferCanvas: true }).setView(CENTER, 14);
+const map = L.map('map', { preferCanvas: true });
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 19 }).addTo(map);
-L.circle(CENTER, { radius: 3000, color: '#1a4fa0', weight: 1, fill: false, dashArray: '4 4' }).addTo(map);
-L.marker(CENTER).addTo(map).bindPopup('中心 (25.052480, 121.536267)');
+const rings = L.featureGroup(CENTERS.map(c => L.circle(c, { radius: 3000, color: '#1a4fa0', weight: 1, fill: false, dashArray: '4 4' }))).addTo(map);
+for (const c of CENTERS) L.marker(c).addTo(map).bindPopup(`中心 (${c.join(', ')})`);
+map.fitBounds(rings.getBounds());  // 兩個圈都框進來，手機桌機都適用
 const layer = L.layerGroup().addTo(map), labels = L.layerGroup().addTo(map);
 let all = [], shown = [], pick = null, me = null, markers = new Map();  // pick：「附近隨便」抽出的 3 家，改任何篩選就清掉；me：使用者定位（有的話距離就以它為準）
 function locate(cb) {

@@ -14,7 +14,7 @@
 
 ## 檔案與腳本（都在 `~/claude-assistant`）
 
-所有腳本都吃環境變數 `FOOD_CITY`（預設 `taichung`，不帶就是台中）；`FOOD_CITY=taipei` 會改用台北中心點與 `data/taipei-food-spots.json`，見 `../taipei-food/README.md`。
+所有腳本都吃環境變數 `FOOD_CITY`（預設 `taichung`，不帶就是台中）；`FOOD_CITY=taipei` 會改用台北中心點與 `data/taipei-food-spots.json`，見 `../taipei-food/README.md`。中心點表 `CENTERS` 在 `scrape.js` 檔頭，一個城市可以列多個中心（各畫 3km，`dist_m` 取離最近中心的距離）。
 
 | 檔案 | 用途 |
 |---|---|
@@ -49,7 +49,9 @@ python3 script/taichung-food-export.py
 cd yi-shan-food-map && git add taichung-food/data.json && git commit -m "taichung-food: 更新 data.json" && git push
 ```
 
-### 1. 爬蟲 `scrape.js [--hours N] [--phase full|core1|core2]`
+### 1. 爬蟲 `scrape.js [--hours N] [--phase full|core1|core2|ring] [--resume]`
+
+- `--resume`（`run.sh` 預設帶）：每搜完一次把 `phase|關鍵字|zoom|座標` 記到 `data/<city>-food-progress.json`，7 天內重跑會跳過已搜過的，拉長時數或被殺掉後重啟不用從頭；上次開始超過 7 天（例如每月排程）就自動從頭。要強制從頭就刪掉這個檔。
 
 - 搜尋網址 `https://www.google.com/maps/search/<關鍵字>/@lat,lng,<zoom>z?hl=zh-TW`，捲動 `div[role="feed"]` 到底，每次最多約 120 張卡片。
 - 三種 phase（可連跑：`run.sh 4 core1 core2`）：
