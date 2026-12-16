@@ -85,9 +85,10 @@ const ZH = { hot: '熱', cold: '冷', both: '冷熱', full: '飽', medium: '普�
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const map = L.map('map', { preferCanvas: true });
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 19 }).addTo(map);
-const rings = L.featureGroup(CENTERS.map(c => L.circle(c, { radius: 3000, color: '#1a4fa0', weight: 1, fill: false, dashArray: '4 4' }))).addTo(map);
+for (const c of CENTERS) L.circle(c, { radius: 3000, color: '#1a4fa0', weight: 1, fill: false, dashArray: '4 4' }).addTo(map);
 for (const c of CENTERS) L.marker(c).addTo(map).bindPopup(`中心 (${c.join(', ')})`);
-map.fitBounds(rings.getBounds());  // 兩個圈都框進來，手機桌機都適用
+// 兩個圈都框進來，手機桌機都適用。圈的 getBounds() 要先有 view 才能算，所以直接用座標 ± 3km 算
+map.fitBounds(L.latLngBounds(CENTERS.flatMap(c => { const b = L.latLng(c).toBounds(6000); return [b.getSouthWest(), b.getNorthEast()]; })));
 const layer = L.layerGroup().addTo(map), labels = L.layerGroup().addTo(map);
 let all = [], shown = [], pick = null, me = null, markers = new Map();  // pick：「附近隨便」抽出的 3 家，改任何篩選就清掉；me：使用者定位（有的話距離就以它為準）
 function locate(cb) {
