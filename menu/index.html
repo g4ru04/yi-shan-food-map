@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>阿珊的頁面目錄</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg" />
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; background: #faf7f2; color: #333; }
+    h1 { font-size: 1.3rem; }
+    a { display: block; padding: 12px 14px; margin: 8px 0; background: #fff; border-radius: 10px; color: inherit; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    a.sub { margin-left: 24px; }
+    small { display: block; color: #999; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <h1>📑 頁面目錄</h1>
+  <div id="list">讀取中…</div>
+  <script>
+    // pages.tsv 由 `make menu` 產生（deploy 時自動跑）：每行「repo 內路徑 \t <title>」
+    // YiShan 是另一個 repo，偵測不到，固定放最後
+    const EXTERNAL = [['https://g4ru04.github.io/YiShan', 'YiShan']];
+    fetch('pages.tsv').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(tsv => {
+      const list = document.getElementById('list');
+      list.textContent = '';
+      const pages = tsv.trim().split('\n').map(l => l.split('\t'))
+        .filter(([path]) => !path.startsWith('menu/'))
+        .map(([path, title]) => [path.replace(/(^|\/)index\.html$/, '$1'), title])
+        .sort(([a], [b]) => a.localeCompare(b));
+      for (const [path, title] of [...pages, ...EXTERNAL]) {
+        const a = document.createElement('a');
+        const ext = /^https?:/.test(path);
+        a.href = ext ? path : '../' + path;
+        // 第二層以下（korea-trip/itinerary.html、phu-quoc/original/）縮排
+        if (!ext && /\/./.test(path)) a.className = 'sub';
+        a.textContent = title || path;
+        const s = document.createElement('small');
+        s.textContent = ext ? path : '/' + path;
+        a.append(s);
+        list.append(a);
+      }
+    }).catch(e => { document.getElementById('list').textContent = '讀不到 pages.tsv（本機請先跑 make menu）：' + e; });
+  </script>
+</body>
+</html>

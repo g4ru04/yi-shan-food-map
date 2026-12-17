@@ -6,3 +6,6 @@ node_modules/
 
 # 591 租屋:資料以 Supabase 為準,本機 data/(判圖照片暫存、log、舊快照)不進 git
 591-rent-house/data/
+
+# menu 頁的頁面清單,deploy 時由 make menu 產生
+menu/pages.tsv
