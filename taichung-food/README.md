@@ -77,7 +77,7 @@ cd yi-shan-food-map && git add taichung-food/data.json && git commit -m "taichun
 ### 3. 分類 `classify.py [--force] [--no-llm]`
 
 - 規則表 `RULES`：**先比對 Google 類型、再比對店名**，由上而下第一個命中為準，所以具體的規則要排在泛用的前面（例如「涼麵|冷麵」要在「麵店」前面）。改完一定要跑 `python3 script/taichung-food-classify.py` 讓檔尾的 `assert` 自檢通過，否則 `run.sh` 的分類步驟會整個失敗。
-- 規則判不出的會批次丟 `claude -p`（`source: llm`）；`claude` 沒登入時用 `--no-llm`，退回 `GENERIC` 兜底（`source: generic/unknown`）。
+- 規則判不出的會批次丟 `bridge-cli --model sonnet chat -p`（`source: llm`）。走 iKala Bridge 共用帳號，不吃本機 `claude` 的 OAuth 登入，所以不會再因登入過期整批拿到 0 筆。要跳過 LLM 用 `--no-llm`，退回 `GENERIC` 兜底（`source: generic/unknown`）。
 - `is_food(v)`：是不是有東西可吃。類型有值 → 不在 `DENY_CAT`（茶葉店、食材行、供應商、加工廠、修眉吧…）且含食物字眼；類型空白 → 店名要有食物字眼。店名命中 `NAME_HARD_DENY`（檳榔、販賣機、美甲、攝影、營造、賓館…）一律排除。
   - 純喝的（手搖、果汁、酒吧）**要保留**，餐別歸點心/宵夜、飽足度留空（2026-12-12 Ben 指定）。
 - `group(v)`：網頁 filter 與 Slack 推薦用的粗分類（27 組 + 其他）：拉麵、火鍋、牛排、海鮮、咖哩、日式、韓式、泰式、越南、東南亞、義式、美式、異國料理、港式、素食、沙拉輕食、早餐、便當自助餐、麵食、中式、小吃、飲料店、冰品、咖啡、甜點、酒吧、其他。Google 的「冰品飲料店」依店名分飲料店/冰品。
