@@ -11,7 +11,7 @@
  *   node scripts/591-rent.mjs watch [--dry-run] [--full] [--no-vision] [--vision-max N] [--notify-min N]
  *       --dry-run      爬取 + 合併,但不寫 Supabase、不發 Slack(只印出結果與訊息內容)
  *       --full         已知房源的詳情也全部重抓(預設只抓新 id 的詳情)
- *       --no-vision    跳過 claude -p 判圖
+ *       --no-vision    跳過 bridge-cli -p 判圖
  *       --vision-max N 這輪最多判幾間(預設 VISION_MAX;一次補判全部時調大)
  *       --notify-min N 新上架 + 消失 + 回來 ≥ N 間才發 Slack(預設 3;0 = 每次都發)
  *   node scripts/591-rent.mjs dump      從 Supabase 讀回,寫成 591-rent-house/data.json(網頁的靜態 JSON 版)
@@ -19,7 +19,7 @@
  *
  * 環境變數(排程用 scripts/591-watch.sh 從 ~/.config/591-rent/env 載入):
  *   SLACK_BOT_TOKEN / SLACK_USER_ID   Slack DM 通知(沒設就只印出)
- *   CLAUDE_BIN                        claude 執行檔(預設 PATH 上的 claude);排程環境用 CLAUDE_CODE_OAUTH_TOKEN 登入
+ *   CLAUDE_BIN                        判圖用的 bridge-cli 絕對路徑(預設 PATH 上的 bridge-cli;走 iKala Bridge 共用帳號,不用本機 claude 登入)
  *   RENT591_LOG                       log 檔(由 591-watch.sh 導向;預設 591-rent-house/data/watch.log)
  *
  * 同一間房的判斷:id 相同;新 id 則與 14 天內不見的房源比對(樓層 + 地址相同,且電話 / 標題 / 聯絡人+坪數其一相同)→ 視為換 id 重刊。
@@ -480,7 +480,7 @@ async function savePhotos(rows) {
   return n;
 }
 
-// ---------------------------------------------------------------- 判圖(claude -p,只開放 Read;看的是 savePhotos 存下的 1.jpg~6.jpg)
+// ---------------------------------------------------------------- 判圖(bridge-cli -p,只開放 Read;看的是 savePhotos 存下的 1.jpg~6.jpg)
 const VISION_PROMPT = (ids) => `你是租屋照片判讀員。目前目錄下每個資料夾是一間房源(資料夾名 = 房源 id),裡面是 1.jpg~6.jpg。
 請用 Read 工具逐張看以下房源的照片:${ids.join(', ')}
 每間判斷:
@@ -491,12 +491,12 @@ const VISION_PROMPT = (ids) => `你是租屋照片判讀員。目前目錄下每
 看完後只輸出一個 JSON 物件,不要其他文字:{"<id>": {"lighting": "...", "double_bed": "...", "iron_window": "...", "note": "..."}}`;
 
 function runClaude(prompt, cwd) {
-  const bin = process.env.CLAUDE_BIN || 'claude';
+  const bin = process.env.CLAUDE_BIN || 'bridge-cli';
   const args = ['-p', prompt, '--allowedTools', 'Read', '--strict-mcp-config', '--no-session-persistence'];
   return new Promise((resolve, reject) => {
     const child = execFile(bin, args, { cwd, timeout: 600e3, maxBuffer: 16 << 20, env: process.env }, (err, stdout, stderr) =>
-      err ? reject(new Error(`claude 結束碼 ${err.code ?? err.signal}:${(String(stderr) + String(stdout)).trim().slice(-300)}`)) : resolve(stdout));
-    child.stdin.end(); // 不關 stdin 的話 claude 會先空等 3 秒
+      err ? reject(new Error(`bridge-cli 結束碼 ${err.code ?? err.signal}:${(String(stderr) + String(stdout)).trim().slice(-300)}`)) : resolve(stdout));
+    child.stdin.end(); // 不關 stdin 的話 claude 會先空等 3 秒(bridge-cli 原樣轉交給 claude)
   });
 }
 

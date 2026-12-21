@@ -18,14 +18,14 @@
 ```
           每 5 小時(launchd / cron)
                      │
-          scripts/591-watch.sh ── 載入 ~/.config/591-rent/env(Slack token、claude 登入 token)、git pull 最新程式碼
+          scripts/591-watch.sh ── 載入 ~/.config/591-rent/env(Slack token、bridge-cli 路徑)、git pull 最新程式碼
                      │
       node scripts/591-rent.mjs watch
         1. 讀 Supabase 現況(rent_listings)
         2. 爬 591 列表(翻到最後一頁)+ 樂屋網列表(playwright + Chrome 翻完 32 頁);只抓新房源的詳情頁
         3. 合併:仍在 / 新上架 / 消失 / 回來 / 換 id 重刊 / 改價
         4. 把還沒存過的房源照片存到本機 data/photos/<id>/(1600px、每張 ~400KB、每間最多 12 張)
-        5. 新房源照片丟給 `claude -p` 判斷採光、雙人床
+        5. 新房源照片丟給 `bridge-cli -p` 判斷採光、雙人床
         6. 寫回 Supabase(rent_listings、rent_snapshots)
         7. 新上架 + 消失 + 回來 ≥ 3 → Slack DM(摘要 + thread 列出每間)
                      │
@@ -84,7 +84,7 @@
 - 每輪 `watch` 只抓**資料夾還不存在**的房源;下架(消失)後資料夾照留,所以已消失房源的照片都還在。
 - 換 id 重刊時舊 id 的列會從 Supabase 刪掉,舊資料夾仍保留,`gallery.html` 會標成「已換 id 重刊(舊 id)」。
 - 空間:每間約 2MB,2026-10-22 回補 305 間共 666MB,2026-10-24 加入中區 + 西區後 441 間共 1.1GB;之後每天新增幾間,一年約多 3–4GB。要清理就刪整個 `data/photos/`,下一輪會把在架的重抓回來(已消失的不會)。
-- 判圖(`claude -p`)也是看這裡的 1.jpg~6.jpg,不再另外下載。
+- 判圖(`bridge-cli -p`)也是看這裡的 1.jpg~6.jpg,不再另外下載。
 
 網頁資料來源在 `index.html`,把下面兩行的註解對調就能切換:
 
@@ -99,8 +99,8 @@ json 模式在本機預覽要用 http server(repo 根目錄 `make start` → htt
 
 **1. 準備**
 
-- 安裝 Node ≥ 18 與 Claude Code,並 `git clone` 這個 repo。
-- 確認 `node -v`、`which node`、`which claude` 都有結果。
+- 安裝 Node ≥ 18、Claude Code 與 iKala AI Bridge 的 bridge-cli,並 `git clone` 這個 repo。
+- 確認 `node -v`、`which node`、`which bridge-cli` 都有結果,且 `bridge-cli -p 'reply OK'` 會回 OK。
 - 樂屋網需要 **Google Chrome** 與 **playwright**:`npm i playwright` 裝在 node 從 `scripts/` 往上找得到的任一層 `node_modules`(這台 ben 的機器裝在 `/Users/ben/claude-assistant/node_modules`),不用 `npx playwright install`(用的是本機 Chrome,`channel: 'chrome'`)。
 - 第一次跑(或 cookie 失效時)會開一個 Chrome 視窗過 Cloudflare 驗證,視窗移到螢幕外、跑完自動關;之後 headless 共用 `591-rent-house/data/chrome-profile/` 裡的 cookie(效期一年,不進 git)。
 
@@ -116,13 +116,12 @@ chmod 600 ~/.config/591-rent/env
 
 | 變數 | 填什麼 |
 |---|---|
-| `PATH` | 要包含 `which node`、`which claude` 所在的資料夾 |
+| `PATH` | 要包含 `which node`、`which bridge-cli` 所在的資料夾 |
 | `SLACK_BOT_TOKEN` | Slack bot token(`xoxb-…`,需要 `chat:write`、`im:write`);留空就不發通知 |
 | `SLACK_USER_ID` | 要收 DM 的 Slack user id |
-| `CLAUDE_BIN` | `which claude` 的結果 |
-| `CLAUDE_CODE_OAUTH_TOKEN` | 先執行 `claude setup-token`,把產生的 token 貼進來 |
+| `CLAUDE_BIN` | `which bridge-cli` 的結果 |
 
-> **一定要設 `CLAUDE_CODE_OAUTH_TOKEN`**:排程環境讀不到平常的登入狀態,`claude -p` 會出現 `Failed to authenticate: OAuth session expired`,判圖就會失敗。沒判到的房源下一輪會自動補判。
+> 判圖走 bridge-cli(iKala Bridge 共用帳號),排程環境不需要本機 claude 登入;以前用 `claude -p` 會因 OAuth 過期出現 `Failed to authenticate`,已不再適用。沒判到的房源下一輪會自動補判。
 
 **3. 手動跑一次確認**
 
@@ -229,7 +228,7 @@ description: 爬 591 + 樂屋網租屋(台中東區+北區+中區+西區、5000-
 |---|---|
 | log 出現 `fetch failed`、DNS 錯誤 | Supabase 免費專案閒置會被暫停,到 Supabase dashboard 按 Resume |
 | `列表只抓到 x/y 筆` | 591 列表翻頁不穩或暫時擋爬,下一輪通常就恢復 |
-| `判圖失敗 … Failed to authenticate` | env 檔沒設或設錯 `CLAUDE_CODE_OAUTH_TOKEN`,重跑 `claude setup-token` |
+| `判圖失敗 … 401 / 找不到 session` | bridge-cli 的 client key 失效,跑 `bridge-cli diag` 看狀態 |
 | `判圖失敗 … ENOENT` | `CLAUDE_BIN` 路徑錯誤 |
 | `執行期間已有其他程序寫入` | 兩台電腦都在跑排程,停掉其中一台 |
 | 想改搜尋條件 | 改 `scripts/591-rent.mjs` 的 `QUERY`(591)/ `RAKUYA_LIST`(樂屋);縮小條件時舊資料會產生大量「消失」,建議先清空兩張表(放寬條件不會) |

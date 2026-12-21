@@ -35,7 +35,7 @@ description: 爬 591 + 樂屋網租屋(台中東區+北區+中區+西區、5000-
    ```
 
    - `591-watch.sh` 會載入 `~/.config/591-rent/env`(Slack token、claude 路徑),log 寫在 `591-rent-house/data/watch.log`。
-   - 約 1 分鐘;有新房源時會用 `claude -p` 判圖,每 5 間多約 1–2 分鐘。
+   - 約 1 分鐘;有新房源時會用 `bridge-cli -p` 判圖,每 5 間多約 1–2 分鐘。
 
 2. **看結果**:`tail -20 591-rent-house/data/watch.log`。
    - 成功時有一行摘要:`列表 591 N/M + 樂屋 N/M、詳情 K 次 → 新上架 …、消失 …、回來 …、換 id …、改價 …、存圖 …、判圖 …、在架 …`。
@@ -44,7 +44,7 @@ description: 爬 591 + 樂屋網租屋(台中東區+北區+中區+西區、5000-
      - `列表只抓到 x/y 筆` → 591 列表不穩或擋爬,等下一輪。
      - `已有其他程序寫入` → 另一台電腦的排程剛跑完,這輪放棄是正常的。
      - `樂屋網 Cloudflare 擋住` / `Cannot find package 'playwright'` → 見 README 常見問題。
-   - 出現「判圖失敗」→ 檢查 env 檔的 `CLAUDE_BIN` 與 `CLAUDE_CODE_OAUTH_TOKEN`;沒判到的房源下一輪會自動補判。
+   - 出現「判圖失敗」→ 檢查 env 檔的 `CLAUDE_BIN`(要指到 bridge-cli);沒判到的房源下一輪會自動補判。
 
 3. **打開網頁**:`open "https://g4ru04.github.io/yi-shan-food-map/591-rent-house/"`。
 
