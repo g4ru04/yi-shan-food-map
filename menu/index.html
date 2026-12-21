@@ -9,8 +9,18 @@
     body { font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; background: #faf7f2; color: #333; }
     h1 { font-size: 1.3rem; }
     a { display: block; padding: 12px 14px; margin: 8px 0; background: #fff; border-radius: 10px; color: inherit; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-    a.sub { margin-left: 24px; }
     small { display: block; color: #999; margin-top: 2px; }
+    /* 有子頁的目錄：summary 列 = 三角形 + 父頁連結，子頁收在裡面往下縮排 */
+    summary { list-style: none; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    summary::-webkit-details-marker { display: none; }
+    summary::before { content: '▸'; width: 14px; color: #999; flex: none; }
+    details[open] > summary::before { content: '▾'; }
+    summary > a { flex: 1; margin: 8px 0; }
+    details > a, details > details { margin-left: 24px; }
+    /* 已過期：整區反灰，收在最後 */
+    details.past { margin-top: 28px; }
+    details.past > summary { color: #888; font-size: .95rem; padding: 6px 0; }
+    details.past a { opacity: .55; filter: grayscale(1); }
   </style>
 </head>
 <body>
@@ -20,6 +30,29 @@
     // pages.tsv 由 `make menu` 產生（deploy 時自動跑）：每行「repo 內路徑 \t <title>」
     // YiShan 是另一個 repo，偵測不到，固定放最後
     const EXTERNAL = [['https://g4ru04.github.io/YiShan', 'YiShan']];
+    // 時間已過的行程／不再追的頁面：填頂層資料夾名，底下子頁一起收進「已過期」
+    const PAST = ['1017-trip', 'ikala-trip-1118', 'korea-trip', 'phu-quoc', '591-rent-house'];
+
+    function link(path, title) {
+      const a = document.createElement('a');
+      const ext = /^https?:/.test(path);
+      a.href = ext ? path : '../' + path;
+      a.textContent = title || path;
+      const s = document.createElement('small');
+      s.textContent = ext ? path : '/' + path;
+      a.append(s);
+      return a;
+    }
+    // 同一頂層資料夾的頁面包成一組：父頁（index）當 summary，其餘子頁收在 details 裡
+    function group(dir, pages) {
+      const [parent, ...subs] = pages;
+      if (!subs.length) return link(...parent);
+      const d = document.createElement('details');
+      const sm = document.createElement('summary');
+      sm.append(link(...parent));
+      d.append(sm, ...subs.map(p => link(...p)));
+      return d;
+    }
     fetch('pages.tsv').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(tsv => {
       const list = document.getElementById('list');
       list.textContent = '';
@@ -27,18 +60,19 @@
         .filter(([path]) => !path.startsWith('menu/'))
         .map(([path, title]) => [path.replace(/(^|\/)index\.html$/, '$1'), title])
         .sort(([a], [b]) => a.localeCompare(b));
-      for (const [path, title] of [...pages, ...EXTERNAL]) {
-        const a = document.createElement('a');
-        const ext = /^https?:/.test(path);
-        a.href = ext ? path : '../' + path;
-        // 第二層以下（korea-trip/itinerary.html、phu-quoc/original/）縮排
-        if (!ext && /\/./.test(path)) a.className = 'sub';
-        a.textContent = title || path;
-        const s = document.createElement('small');
-        s.textContent = ext ? path : '/' + path;
-        a.append(s);
-        list.append(a);
+      const byDir = new Map();
+      for (const p of pages) {
+        const dir = p[0].split('/')[0];
+        byDir.set(dir, [...(byDir.get(dir) || []), p]);
       }
+      const past = document.createElement('details');
+      past.className = 'past';
+      const pastSm = document.createElement('summary');
+      past.append(pastSm);
+      for (const [dir, ps] of byDir) (PAST.includes(dir) ? past : list).append(group(dir, ps));
+      for (const p of EXTERNAL) list.append(link(...p));
+      pastSm.textContent = `已過期（${past.children.length - 1}）`;
+      if (past.children.length > 1) list.append(past);
     }).catch(e => { document.getElementById('list').textContent = '讀不到 pages.tsv（本機請先跑 make menu）：' + e; });
   </script>
 </body>
